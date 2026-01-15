@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sistem Prediksi Diabetes - k-NN Dinamis</title>
+    <link
+      rel="stylesheet"
+      href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"
+    />
+
+    <style>
+      body {
+        background-color: #e9ecef;
+      }
+      .header-section {
+        background-color: #007bff;
+        color: white;
+        padding: 20px 0;
+        margin-bottom: 30px;
+      }
+      .container {
+        max-width: 850px;
+      }
+      .card-input {
+        padding: 20px;
+        border: none;
+      }
+      .result-box {
+        padding: 25px;
+        margin-top: 30px;
+        margin-bottom: 30px;
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        animation: fadeIn 1s;
+      }
+      .graph-box {
+        background-color: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        margin-top: 20px;
+        margin-bottom: 30px;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .result-box.bg-danger {
+        background-color: #dc3545 !important;
+      }
+      .result-box.bg-success {
+        background-color: #28a745 !important;
+      }
+      .result-box h1 {
+        font-size: 3rem;
+      }
+      .result-box h5 {
+        margin-top: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header-section">
+      <div class="container text-center">
+        <h1><i class="fas fa-heartbeat"></i> Sistem Prediksi Diabetes</h1>
+        <p class="lead">
+          Model k-NN Dinamis dengan SMOTE & Yeo-Johnson Transform
+        </p>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="card card-input shadow-sm">
+        <div class="card-body">
+          <h4 class="card-title mb-4">
+            <i class="fas fa-user-md"></i> Input Data Pasien
+          </h4>
+          <p class="text-muted">
+            Masukkan semua 8 parameter fisiologis dari pasien PIMA Indian:
+          </p>
+
+          <form action="/predict" method="POST">
+            <div class="row">
+              <div class="form-group col-md-4">
+                <label for="pregnancies">Pregnancies (Jumlah Kehamilan)</label>
+                <input
+                  type="number"
+                  step="1"
+                  name="Pregnancies"
+                  class="form-control"
+                  required
+                  value="{{ input_data.Pregnancies if input_data else '' }}"
+                />
+              </div>
+              <div class="form-group col-md-4">
+                <label for="glucose">Glucose (Glukosa Plasma)</label>
+                <input
+                  type="number"
+                  step="any"
+                  name="Glucose"
+                  class="form-control"
+                  required
+                  value="{{ input_data.Glucose if input_data else '' }}"
+                />
+              </div>
+              <div class="form-group col-md-4">
+                <label for="bloodpressure">BloodPressure (Tekanan Darah)</label>
+                <input
+                  type="number"
+                  step="any"
+                  name="BloodPressure"
+                  class="form-control"
+                  required
+                  value="{{ input_data.BloodPressure if input_data else '' }}"
+                />
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="form-group col-md-4">
+                <label for="skinthickness"
+                  >SkinThickness (Ketebalan Kulit)</label
+                >
+                <input
+                  type="number"
+                  step="any"
+                  name="SkinThickness"
+                  class="form-control"
+                  required
+                  value="{{ input_data.SkinThickness if input_data else '' }}"
+                />
+              </div>
+              <div class="form-group col-md-4">
+                <label for="insulin">Insulin (Serum Insulin)</label>
+                <input
+                  type="number"
+                  step="any"
+                  name="Insulin"
+                  class="form-control"
+                  required
+                  value="{{ input_data.Insulin if input_data else '' }}"
+                />
+              </div>
+              <div class="form-group col-md-4">
+                <label for="bmi">BMI (Indeks Massa Tubuh)</label>
+                <input
+                  type="number"
+                  step="any"
+                  name="BMI"
+                  class="form-control"
+                  required
+                  value="{{ input_data.BMI if input_data else '' }}"
+                />
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="form-group col-md-4">
+                <label for="dpf">DiabetesPedigreeFunction</label>
+                <input
+                  type="number"
+                  step="any"
+                  name="DiabetesPedigreeFunction"
+                  class="form-control"
+                  required
+                  value="{{ input_data.DiabetesPedigreeFunction if input_data else '' }}"
+                />
+              </div>
+              <div class="form-group col-md-4">
+                <label for="age">Age (Usia)</label>
+                <input
+                  type="number"
+                  step="1"
+                  name="Age"
+                  class="form-control"
+                  required
+                  value="{{ input_data.Age if input_data else '' }}"
+                />
+              </div>
+              <div class="form-group col-md-4"></div>
+            </div>
+
+            <hr />
+
+            <button type="submit" class="btn btn-primary btn-lg btn-block mt-4">
+              <i class="fas fa-stethoscope"></i> PREDIKSI DIAGNOSIS
+            </button>
+          </form>
+        </div>
+      </div>
+
+      {% if prediction_text %} {% set is_positive = 'POSITIF' in prediction_text
+      %}
+      <div
+        class="result-box text-center {% if is_positive %}bg-danger{% else %}bg-success{% endif %} text-white"
+      >
+        <h4 class="mb-2">HASIL DIAGNOSIS K-NN DINAMIS</h4>
+        <p class="h1 mb-3">
+          {{ prediction_text | replace('Hasil Prediksi k-NN Dinamis: ', '') }}
+        </p>
+
+        {% if prob_output %}
+        <h5 class="mt-4 mb-1">Probabilitas Positif Diabetes:</h5>
+        <p class="h2 mb-0">{{ prob_output }}</p>
+        {% endif %}
+      </div>
+
+      <div class="graph-box text-center">
+        <h4 class="mb-3">Kinerja Model k-NN Dinamis vs. Pembanding</h4>
+        <img
+          src="data:image/png;base64,[PASTE KODE BASE64 ANDA DI SINI]"
+          alt="Grafik Perbandingan Kinerja Model"
+          class="img-fluid"
+        />
+        <p class="mt-3 text-muted">
+          <small
+            >Grafik ini dibuat dari proses evaluasi pada skrip riset
+            awal.</small
+          >
+        </p>
+      </div>
+      {% endif %}
+    </div>
+
+    <footer class="text-center text-muted mt-5 mb-3">
+      <small
+        >Proyek Machine Learning: k-Nearest Neighbor Dinamis | Built with Flask
+        & Scikit-learn</small
+      >
+    </footer>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
+    <script src="https://stackpathd.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+  </body>
+</html>
